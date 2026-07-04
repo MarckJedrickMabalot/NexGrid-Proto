@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>NexGrid — Interactive Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0f1e;--panel:#111827;--panel2:#1a2235;--border:#1e2d45;--teal:#00d4aa;--teal-dim:#00a382;--amber:#f59e0b;--blue:#3b82f6;--red:#ef4444;--green:#22c55e;--text:#e2e8f0;--text2:#94a3b8;--text3:#64748b;--phone-w:340px;--phone-h:640px}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif}
+.root{display:flex;height:100vh;width:100vw}
+.left{flex:1;position:relative;overflow:hidden;border-right:1px solid var(--border);height:100vh;min-height:0}
+.right{width:430px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--panel);padding:16px}
+
+/* HEADER */
+.header{position:absolute;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:12px 20px;background:linear-gradient(to bottom,rgba(10,15,30,.97) 60%,transparent)}
+.logo{font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700;color:var(--teal)}
+.logo span{color:var(--text2);font-weight:400;font-size:12px;margin-left:8px}
+.step-bar{display:flex;gap:6px}
+.step{padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600;border:1px solid var(--border);color:var(--text3);cursor:pointer;transition:all .2s;font-family:'Space Grotesk',sans-serif}
+.step.active{background:var(--teal);color:#000;border-color:var(--teal)}
+.step:hover:not(.active){border-color:var(--teal);color:var(--teal)}
+
+/* SCENE */
+.scene{width:100%;height:100%;position:relative;overflow:hidden;display:block}
+.sky{position:absolute;top:0;left:0;right:0;bottom:0;width:100%;height:100%;background:linear-gradient(160deg,#0d1a35 0%,#102040 50%,#142650 100%)}
+.ground{position:absolute;bottom:0;left:0;right:0;height:130px;background:linear-gradient(to top,#112211,#0d1a0d)}
+.road{position:absolute;bottom:30px;left:0;right:0;height:50px;background:#0d0d0d;border-top:1px solid #1a2a1a;border-bottom:1px solid #1a2a1a}
+.road-dash{position:absolute;top:50%;transform:translateY(-50%);height:2px;background:repeating-linear-gradient(to right,#252525 0,#252525 30px,transparent 30px,transparent 65px);width:100%}
+.grid-wire{position:absolute;top:38%;left:0;right:0;height:3px;background:linear-gradient(to right,transparent 5%,#2a4a5a 8%,#2a4a5a 92%,transparent 95%);z-index:5}
+.grid-pole{position:absolute;top:calc(38% - 50px);width:7px;background:#2a4a5a;border-radius:3px 3px 0 0;z-index:6}
+.pole-cap{position:absolute;top:0;left:50%;transform:translateX(-50%);width:20px;height:6px;background:#3a6a7a;border-radius:2px}
+.grid-pole.p1{left:20%;height:50px}.grid-pole.p2{left:50%;height:50px}.grid-pole.p3{right:22%;height:50px}
+.particles-canvas{position:absolute;inset:0;pointer-events:none;z-index:8}
+canvas#stars{position:absolute;inset:0;pointer-events:none}
+
+/* HOUSES */
+.house-a,.house-b{position:absolute;bottom:128px;z-index:10}
+.house-a{left:9%}.house-b{right:11%}
+.house-label{font-family:'Space Grotesk',sans-serif;font-size:10px;font-weight:600;text-align:center;margin-top:4px;padding:3px 8px;border-radius:10px;display:inline-block}
+.house-a .house-label{background:rgba(0,212,170,.1);color:var(--teal);border:1px solid rgba(0,212,170,.25)}
+.house-b .house-label{background:rgba(59,130,246,.1);color:var(--blue);border:1px solid rgba(59,130,246,.25)}
+
+/* BUBBLES */
+.bubble{position:absolute;background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:11px;z-index:15;min-width:120px;box-shadow:0 4px 16px rgba(0,0,0,.5);transition:border-color .3s,box-shadow .3s}
+.bubble-title{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:9px;color:var(--text3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em}
+.bubble-val{font-family:'Space Mono',monospace;font-size:14px;font-weight:700}
+.bubble-sub{font-size:9px;color:var(--text3);margin-top:2px}
+.bubble.teal .bubble-val{color:var(--teal)}.bubble.amber .bubble-val{color:var(--amber)}
+.bubble.blue .bubble-val{color:var(--blue)}.bubble.green .bubble-val{color:var(--green)}
+.bub-a1{top:14%;left:4%}.bub-a2{top:14%;left:23%}
+.bub-mid{top:30%;left:50%;transform:translateX(-50%)}
+.bub-b1{top:14%;right:4%}.bub-b2{top:14%;right:20%}
+.scene-tag{position:absolute;font-family:'Space Grotesk',sans-serif;font-size:9px;font-weight:600;padding:2px 7px;border-radius:10px;z-index:12}
+.tag-a{bottom:300px;left:11%;background:rgba(0,212,170,.1);color:var(--teal);border:1px solid rgba(0,212,170,.25)}
+.tag-b{bottom:300px;right:13%;background:rgba(59,130,246,.1);color:var(--blue);border:1px solid rgba(59,130,246,.25)}
+.tx-toast{position:absolute;bottom:155px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--teal);border-radius:10px;padding:10px 18px;font-size:12px;z-index:30;opacity:0;transition:opacity .35s;white-space:nowrap;text-align:center;box-shadow:0 0 24px rgba(0,212,170,.2)}
+.tx-toast.show{opacity:1}
+.tx-toast strong{color:var(--teal);font-family:'Space Mono',monospace;font-size:11px}
+
+/* PHONE */
+.phone-label-row{display:flex;gap:8px;width:var(--phone-w)}
+.ph-label-btn{flex:1;padding:7px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text2);font-family:'Space Grotesk',sans-serif;font-size:11px;font-weight:600;cursor:pointer;transition:all .2s;text-align:center}
+.ph-label-btn.active.seller{border-color:var(--teal);color:var(--teal);background:rgba(0,212,170,.08)}
+.ph-label-btn.active.buyer{border-color:var(--blue);color:var(--blue);background:rgba(59,130,246,.08)}
+.phone-frame{width:var(--phone-w);height:var(--phone-h);background:#0c1117;border-radius:32px;border:2px solid #233040;box-shadow:0 0 50px rgba(0,212,170,.06),0 20px 50px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.02);overflow:hidden;position:relative}
+.phone-notch{width:80px;height:20px;background:#0c1117;border-radius:0 0 12px 12px;position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:10;border:2px solid #233040;border-top:none}
+.phone-screen{width:100%;height:100%;overflow:hidden;position:relative}
+.screen{display:none;height:100%;width:100%;flex-direction:column}
+.screen.active{display:flex}
+.app-header{padding:28px 14px 10px;background:linear-gradient(to bottom,#111827 70%,transparent);position:sticky;top:0;z-index:5}
+.app-title{font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700}
+.app-sub{font-size:11px;color:var(--text3);margin-top:2px}
+.account-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:16px;font-size:11px;font-weight:600;margin-top:6px;font-family:'Space Grotesk',sans-serif}
+.account-badge.seller{background:rgba(0,212,170,.1);color:var(--teal);border:1px solid rgba(0,212,170,.25)}
+.account-badge.buyer{background:rgba(59,130,246,.1);color:var(--blue);border:1px solid rgba(59,130,246,.25)}
+.dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+.app-body{padding:0 12px 14px;overflow-y:auto;height:calc(100% - 80px)}
+.app-body::-webkit-scrollbar{width:2px}
+.app-body::-webkit-scrollbar-thumb{background:var(--border)}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:8px}
+.card-title{font-family:'Space Grotesk',sans-serif;font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.big-num{font-family:'Space Mono',monospace;font-size:26px;font-weight:700;line-height:1}
+.big-label{font-size:9px;color:var(--text3);margin-top:3px}
+.row-data{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px}
+.row-data:last-child{border-bottom:none}
+.row-data .lbl{color:var(--text2)}.row-data .val{font-family:'Space Mono',monospace;font-size:11px;font-weight:700}
+.val.teal{color:var(--teal)}.val.amber{color:var(--amber)}.val.blue{color:var(--blue)}
+.val.red{color:var(--red)}.val.green{color:var(--green)}.val.gray{color:var(--text3)}
+.prog-wrap{background:#1a2540;border-radius:3px;height:5px;margin:5px 0;overflow:hidden}
+.prog-fill{height:100%;border-radius:3px;transition:width 1s ease}
+.app-btn{width:100%;padding:11px;border-radius:10px;font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all .2s;margin-bottom:6px}
+.app-btn.primary{background:var(--teal);color:#000}
+.app-btn.primary:hover{background:var(--teal-dim)}
+.app-btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--border)}
+.app-btn.secondary:hover{border-color:var(--teal);color:var(--teal)}
+.app-btn:disabled{opacity:.4;cursor:not-allowed}
+.status-row{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2);margin-bottom:6px}
+.status-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.status-dot.live{background:var(--green);animation:pulse 2s infinite}
+.status-dot.pending{background:var(--amber);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.mini-chart{display:flex;align-items:flex-end;gap:2px;height:36px;margin-top:6px}
+.bar{flex:1;border-radius:2px 2px 0 0;background:var(--border)}
+.bar.hi{background:var(--teal)}.bar.med{background:var(--teal-dim)}
+.hash{font-family:'Space Mono',monospace;font-size:9px;color:var(--text3);word-break:break-all;line-height:1.7;background:rgba(0,0,0,.4);border-radius:5px;padding:8px;margin-top:5px}
+.notif{background:var(--panel2);border-left:2px solid var(--amber);border-radius:0 6px 6px 0;padding:8px 10px;margin-bottom:7px;font-size:11px}
+.notif-title{font-weight:600;color:var(--amber);margin-bottom:2px;font-family:'Space Grotesk',sans-serif;font-size:11px}
+.notif-body{color:var(--text2)}
+.carbon-badge{display:flex;align-items:center;justify-content:space-between;background:rgba(34,197,94,.06);border:1px solid rgba(34,197,94,.2);border-radius:8px;padding:8px 10px;margin-bottom:6px}
+.carbon-left .num{font-family:'Space Mono',monospace;font-size:18px;color:var(--green);font-weight:700}
+.carbon-left .lbl{font-size:10px;color:var(--text3)}
+.features-row{display:flex;flex-wrap:wrap;gap:5px;width:var(--phone-w)}
+.feat-chip{display:flex;align-items:center;gap:4px;padding:4px 8px;border-radius:16px;font-size:9px;font-weight:600;border:1px solid var(--border);color:var(--text3);background:var(--panel2);font-family:'Space Grotesk',sans-serif;transition:all .3s}
+.feat-chip.on{border-color:var(--teal);color:var(--teal);background:rgba(0,212,170,.06)}
+.qr-wrap{text-align:center;margin:8px 0}
+.qr-grid{display:inline-grid;grid-template-columns:repeat(7,10px);grid-template-rows:repeat(7,10px);gap:1px;background:#fff;padding:5px;border-radius:4px}
+.qr-c{background:#000;border-radius:1px}
+.qr-w{background:#fff}
+</style>
+</head>
+<body>
+<div class="root">
+
+<div class="left">
+  <div class="header">
+    <div class="logo">NexGrid <span>Interactive Demo</span></div>
+    <div class="step-bar">
+      <div class="step active" id="s0" onclick="gotoStep(0)">1 Idle</div>
+      <div class="step" id="s1" onclick="gotoStep(1)">2 Export</div>
+      <div class="step" id="s2" onclick="gotoStep(2)">3 Mint</div>
+      <div class="step" id="s3" onclick="gotoStep(3)">4 Buy</div>
+      <div class="step" id="s4" onclick="gotoStep(4)">5 Settle</div>
+    </div>
+  </div>
+
+  <div class="scene">
+    <div class="sky"></div>
+    <canvas id="stars" style="position:absolute;inset:0;pointer-events:none"></canvas>
+    <div style="position:absolute;top:60px;right:15%;width:48px;height:48px;border-radius:50%;background:radial-gradient(circle,rgba(255,240,180,.25) 0%,rgba(255,240,180,.08) 40%,transparent 70%);pointer-events:none;z-index:2"></div>
+    <div style="position:absolute;top:68px;right:calc(15% + 8px);width:32px;height:32px;border-radius:50%;background:#f5f0d0;opacity:.18;pointer-events:none;z-index:2"></div>
+    <canvas id="pc" class="particles-canvas"></canvas>
+
+    <div class="grid-pole p1"><div class="pole-cap"></div></div>
+    <div class="grid-pole p2"><div class="pole-cap"></div></div>
+    <div class="grid-pole p3"><div class="pole-cap"></div></div>
+    <div class="grid-wire"></div>
+
+    <div class="bubble amber bub-a1">
+      <div class="bubble-title">☀️ Solar Gen</div>
+      <div class="bubble-val" id="bv-solar">0 kWh</div>
+      <div class="bubble-sub">Today's output</div>
+    </div>
+    <div class="bubble teal bub-a2" id="bub-exp">
+      <div class="bubble-title">⚡ Exported</div>
+      <div class="bubble-val" id="bv-export">0 kWh</div>
+      <div class="bubble-sub">Surplus to grid</div>
+    </div>
+    <div class="bubble teal bub-mid">
+      <div class="bubble-title">$GRID Price</div>
+      <div class="bubble-val">₱11.78</div>
+      <div class="bubble-sub">Midpoint · fixed</div>
+    </div>
+    <div class="bubble blue bub-b1" id="bub-tok">
+      <div class="bubble-title">🪙 Tokens</div>
+      <div class="bubble-val" id="bv-tok">0</div>
+      <div class="bubble-sub">$GRID purchased</div>
+    </div>
+    <div class="bubble green bub-b2" id="bub-sav">
+      <div class="bubble-title">💰 Saved</div>
+      <div class="bubble-val" id="bv-sav">₱0</div>
+      <div class="bubble-sub">vs. grid rate</div>
+    </div>
+
+    <!-- House A SVG -->
+    <div class="house-a">
+      <svg width="175" height="195" viewBox="0 0 145 165">
+        <ellipse cx="72" cy="162" rx="58" ry="6" fill="rgba(0,0,0,.4)"/>
+        <rect x="12" y="78" width="118" height="84" rx="3" fill="#1e3a1e"/>
+        <polygon points="2,80 72,18 142,80" fill="#162816"/>
+        <polygon points="5,80 72,21 139,80" fill="#1e3a1e"/>
+        <!-- Solar panels -->
+        <rect x="28" y="36" width="38" height="24" rx="2" fill="#1e4a70" stroke="#3a7ab0" stroke-width="1.5"/>
+        <rect x="72" y="36" width="38" height="24" rx="2" fill="#1e4a70" stroke="#3a7ab0" stroke-width="1.5"/>
+        <line x1="28" y1="48" x2="66" y2="48" stroke="#3a7ab0" stroke-width=".8"/>
+        <line x1="47" y1="36" x2="47" y2="60" stroke="#3a7ab0" stroke-width=".8"/>
+        <line x1="72" y1="48" x2="110" y2="48" stroke="#3a7ab0" stroke-width=".8"/>
+        <line x1="91" y1="36" x2="91" y2="60" stroke="#3a7ab0" stroke-width=".8"/>
+        <!-- Panel active shine -->
+        <rect x="28" y="36" width="38" height="24" rx="2" fill="#f59e0b" opacity="0" id="ps1"/>
+        <rect x="72" y="36" width="38" height="24" rx="2" fill="#f59e0b" opacity="0" id="ps2"/>
+        <!-- Door -->
+        <rect x="54" y="118" width="30" height="44" rx="2" fill="#142414"/>
+        <circle cx="80" cy="140" r="2.5" fill="#3a6a3a"/>
+        <!-- Windows -->
+        <rect x="18" y="88" width="32" height="24" rx="2" fill="#182818"/>
+        <rect x="92" y="88" width="32" height="24" rx="2" fill="#182818"/>
+        <line x1="34" y1="88" x2="34" y2="112" stroke="#2a4a2a" stroke-width="1"/>
+        <line x1="18" y1="100" x2="50" y2="100" stroke="#2a4a2a" stroke-width="1"/>
+        <line x1="108" y1="88" x2="108" y2="112" stroke="#2a4a2a" stroke-width="1"/>
+        <line x1="92" y1="100" x2="124" y2="100" stroke="#2a4a2a" stroke-width="1"/>
+        <rect x="18" y="88" width="32" height="24" rx="2" fill="#f59e0b" opacity="0" id="wa1"/>
+        <rect x="92" y="88" width="32" height="24" rx="2" fill="#f59e0b" opacity="0" id="wa2"/>
+        <!-- Wire from panel to pole -->
+        <line x1="66" y1="60" x2="66" y2="80" stroke="#3a6a8a" stroke-width="1.5"/>
+      </svg>
+      <div class="house-label">House A · Prosumer</div>
+    </div>
+
+    <!-- House B SVG -->
+    <div class="house-b">
+      <svg width="160" height="188" viewBox="0 0 132 158">
+        <ellipse cx="66" cy="155" rx="52" ry="5" fill="rgba(0,0,0,.4)"/>
+        <rect x="10" y="72" width="112" height="83" rx="3" fill="#1e1e40"/>
+        <polygon points="2,74 66,16 130,74" fill="#161630"/>
+        <polygon points="5,74 66,19 127,74" fill="#1e1e42"/>
+        <rect x="48" y="114" width="28" height="41" rx="2" fill="#161630"/>
+        <circle cx="72" cy="135" r="2.5" fill="#4040a0"/>
+        <rect x="15" y="82" width="30" height="24" rx="2" fill="#181838"/>
+        <rect x="87" y="82" width="30" height="24" rx="2" fill="#181838"/>
+        <line x1="30" y1="82" x2="30" y2="106" stroke="#2a2a60" stroke-width="1"/>
+        <line x1="15" y1="94" x2="45" y2="94" stroke="#2a2a60" stroke-width="1"/>
+        <line x1="102" y1="82" x2="102" y2="106" stroke="#2a2a60" stroke-width="1"/>
+        <line x1="87" y1="94" x2="117" y2="94" stroke="#2a2a60" stroke-width="1"/>
+        <rect x="15" y="82" width="30" height="24" rx="2" fill="#3b82f6" opacity="0" id="wb1"/>
+        <rect x="87" y="82" width="30" height="24" rx="2" fill="#3b82f6" opacity="0" id="wb2"/>
+      </svg>
+      <div class="house-label">House B · Consumer</div>
+    </div>
+
+    <div class="scene-tag tag-a" id="tA">☀️ Generating</div>
+    <div class="scene-tag tag-b" id="tB">🏠 On Grid</div>
+
+    <div class="ground"></div>
+    <div style="position:absolute;bottom:128px;left:9%;width:190px;height:30px;background:radial-gradient(ellipse,rgba(0,212,170,.12) 0%,transparent 70%);border-radius:50%;z-index:9;pointer-events:none"></div>
+    <div style="position:absolute;bottom:128px;right:11%;width:175px;height:30px;background:radial-gradient(ellipse,rgba(59,130,246,.1) 0%,transparent 70%);border-radius:50%;z-index:9;pointer-events:none"></div>
+    <div class="road"><div class="road-dash"></div></div>
+
+    <div class="tx-toast" id="toast">
+      <strong id="toast-msg"></strong><br>
+      <span id="toast-sub" style="font-size:10px;color:var(--text2)"></span>
+    </div>
+  </div>
+</div>
+
+<!-- RIGHT -->
+<div class="right">
+  <div class="phone-label-row">
+    <button class="ph-label-btn active seller" id="btn-s" onclick="switchAcc('seller')">⚡ Seller View</button>
+    <button class="ph-label-btn buyer" id="btn-b" onclick="switchAcc('buyer')">🛒 Buyer View</button>
+  </div>
+
+  <div style="display:flex;gap:10px;width:var(--phone-w);margin-bottom:4px">
+    <button id="run-btn" onclick="runStep()" style="flex:1;padding:11px 0;border-radius:10px;background:var(--teal);color:#000;font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:700;cursor:pointer;border:none;transition:all .2s;letter-spacing:.01em">▶ Run Next Step</button>
+    <button onclick="resetAll()" style="padding:11px 16px;border-radius:10px;background:var(--panel2);color:var(--text2);font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--border);transition:all .2s" onmouseover="this.style.borderColor='var(--teal)';this.style.color='var(--teal)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text2)'">↺ Reset</button>
+  </div>
+  <div class="phone-frame">
+    <div class="phone-notch"></div>
+    <div class="phone-screen">
+
+      <!-- SELLER -->
+      <div class="screen active" id="scr-seller">
+        <div class="app-header">
+          <div class="app-title">NexGrid</div>
+          <div class="app-sub">Solar Energy Credits Platform</div>
+          <div class="account-badge seller"><div class="dot"></div>House A · Prosumer</div>
+        </div>
+        <div class="app-body">
+          <div class="status-row"><div class="status-dot live"></div><span id="s-stat">Solar panels active</span></div>
+          <div class="card">
+            <div class="card-title">Today's Generation</div>
+            <div class="big-num" style="color:var(--amber)" id="s-gen">0 kWh</div>
+            <div class="big-label">Total solar output</div>
+            <div class="mini-chart">
+              <div class="bar" style="height:15%"></div>
+              <div class="bar" style="height:30%"></div>
+              <div class="bar hi" style="height:65%"></div>
+              <div class="bar hi" style="height:88%"></div>
+              <div class="bar hi" style="height:100%"></div>
+              <div class="bar med" style="height:80%"></div>
+              <div class="bar" style="height:35%"></div>
+              <div class="bar" style="height:8%"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">$GRID Credits Minted</div>
+            <div class="row-data"><span class="lbl">Credits available</span><span class="val teal" id="s-cred">0 $GRID</span></div>
+            <div class="row-data"><span class="lbl">Clearing price</span><span class="val amber">₱11.78/kWh</span></div>
+            <div class="row-data"><span class="lbl">Net metering rate</span><span class="val gray">₱9.07/kWh</span></div>
+            <div class="row-data"><span class="lbl">Your premium</span><span class="val green" id="s-prem">+₱0.00</span></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Monthly Earnings</div>
+            <div class="row-data"><span class="lbl">Buyer pays you (GCash)</span><span class="val green" id="s-gross">₱0.00</span></div>
+            <div class="row-data"><span class="lbl">Platform fee (2.25%)</span><span class="val red" id="s-ngf">-₱0.00</span></div>
+            <div class="row-data"><span class="lbl">Batelec fee (2.25%)</span><span class="val red" id="s-baf">-₱0.00</span></div>
+            <div class="row-data"><span class="lbl">Net to your GCash</span><span class="val teal" id="s-net">₱0.00</span></div>
+            <div class="row-data"><span class="lbl">vs. standard NM</span><span class="val green" id="s-gain">+₱0.00 more</span></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Blockchain Ledger Entry</div>
+            <div class="hash" id="s-hash">Awaiting export event to mint $GRID credits on-chain...</div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- BUYER -->
+      <div class="screen" id="scr-buyer">
+        <div class="app-header">
+          <div class="app-title">NexGrid</div>
+          <div class="app-sub">Energy Credit Marketplace</div>
+          <div class="account-badge buyer"><div class="dot"></div>House B · Consumer</div>
+        </div>
+        <div class="app-body">
+          <div class="status-row"><div class="status-dot pending" id="b-statdot"></div><span id="b-stat">Waiting for credits to be listed</span></div>
+          <div class="card">
+            <div class="card-title">Monthly Electricity Bill</div>
+            <div class="big-num" style="color:var(--text)" id="b-bill">₱5,000.00</div>
+            <div class="big-label">Original Batelec bill</div>
+            <div style="margin-top:8px">
+              <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--text3);margin-bottom:3px">
+                <span>Credit offset applied</span><span id="b-plbl">₱0 of ₱5,000</span>
+              </div>
+              <div class="prog-wrap"><div class="prog-fill" id="b-prog" style="width:0%;background:var(--teal)"></div></div>
+            </div>
+            <div class="row-data" style="margin-top:6px"><span class="lbl">New bill amount</span><span class="val teal" id="b-new">₱5,000.00</span></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Marketplace</div>
+            <div id="b-empty" style="text-align:center;padding:14px 0;font-size:11px;color:var(--text3)">No credits listed yet.<br>Waiting for House A to export.</div>
+            <div id="b-listing" style="display:none">
+              <div class="notif"><div class="notif-title">🪙 New Credits Available</div><div class="notif-body">House A listed <strong id="b-lamt">0</strong> $GRID credits at ₱11.78/kWh</div></div>
+              <div class="row-data"><span class="lbl">Batelec would charge</span><span class="val gray">₱14.48/kWh</span></div>
+              <div class="row-data"><span class="lbl">NexGrid price</span><span class="val teal">₱11.78/kWh</span></div>
+              <div class="row-data"><span class="lbl">Your savings</span><span class="val green">₱2.70/kWh (18.6%)</span></div>
+              <div class="qr-wrap" id="qrwrap" style="display:none">
+                <div class="qr-grid">
+                  <div class="qr-c"></div><div class="qr-c"></div><div class="qr-c"></div><div class="qr-w"></div><div class="qr-c"></div><div class="qr-w"></div><div class="qr-c"></div>
+                  <div class="qr-c"></div><div class="qr-w"></div><div class="qr-c"></div><div class="qr-c"></div><div class="qr-c"></div><div class="qr-c"></div><div class="qr-c"></div>
+                  <div class="qr-c"></div><div class="qr-w"></div><div class="qr-c"></div><div class="qr-w"></div><div class="qr-w"></div><div class="qr-c"></div><div class="qr-c"></div>
+                  <div class="qr-w"></div><div class="qr-c"></div><div class="qr-w"></div><div class="qr-c"></div><div class="qr-w"></div><div class="qr-c"></div><div class="qr-w"></div>
+                  <div class="qr-c"></div><div class="qr-w"></div><div class="qr-c"></div><div class="qr-c"></div><div class="qr-c"></div><div class="qr-w"></div><div class="qr-c"></div>
+                  <div class="qr-c"></div><div class="qr-c"></div><div class="qr-w"></div><div class="qr-c"></div><div class="qr-w"></div><div class="qr-c"></div><div class="qr-w"></div>
+                  <div class="qr-c"></div><div class="qr-w"></div><div class="qr-c"></div><div class="qr-c"></div><div class="qr-c"></div><div class="qr-c"></div><div class="qr-c"></div>
+                </div>
+                <div style="font-size:9px;color:var(--text3);margin-top:4px">Scan to pay via GCash / Maya</div>
+              </div>
+              <button class="app-btn primary" id="buy-btn" onclick="doBuy()" style="margin-top:6px">💳 Pay via GCash to Seller</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Your Credits</div>
+            <div class="row-data"><span class="lbl">Owned</span><span class="val blue" id="b-owned">0 $GRID</span></div>
+            <div class="row-data"><span class="lbl">Total paid to seller</span><span class="val blue" id="b-paid">₱0.00</span></div>
+            <div class="row-data"><span class="lbl">Would've cost (Batelec)</span><span class="val gray" id="b-would">₱0.00</span></div>
+            <div class="row-data"><span class="lbl">Total saved</span><span class="val green" id="b-saved">₱0.00</span></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Carbon Impact</div>
+            <div class="carbon-badge"><div class="carbon-left"><div class="num" id="b-co2">0 kg</div><div class="lbl">CO₂ offset today</div></div><div style="font-size:24px">🌿</div></div>
+            <div style="font-size:9px;color:var(--text3)">PH grid emission factor: 0.65 kg CO₂ per kWh</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="features-row">
+    <div class="feat-chip on" id="fc0">⛓ On-Chain</div>
+    <div class="feat-chip" id="fc1">📐 Midpoint Price</div>
+    <div class="feat-chip" id="fc2">💳 P2P GCash</div>
+    <div class="feat-chip" id="fc3">📊 Reconciled</div>
+    <div class="feat-chip" id="fc4">🌿 Carbon</div>
+    <div class="feat-chip" id="fc5">🔒 Hash Verified</div>
+    <div class="feat-chip" id="fc6">🔔 Grid Stable</div>
+  </div>
+</div>
+
+<script>
+// Force correct canvas sizing on load
+window.addEventListener('load', function() {
+  const leftPanel = document.querySelector('.left');
+  const scene = document.querySelector('.scene');
+  // Ensure scene fills left panel
+  scene.style.width = '100%';
+  scene.style.height = '100%';
+  // Force resize canvases after layout settles
+  setTimeout(() => {
+    const sc = document.getElementById('stars');
+    const pc2 = document.getElementById('pc');
+    const w = leftPanel.offsetWidth;
+    const h = leftPanel.offsetHeight;
+    sc.width = w; sc.height = h;
+    pc2.width = w; pc2.height = h;
+    window.dispatchEvent(new Event('resize'));
+  }, 100);
+});
+
+const CLEAR=11.78,NM=9.07,RETAIL=14.48,NGF=0.0225,BAF=0.0225,CO2F=0.65;
+let step=0,exported=0,credits=0,boughtPaid=0,boughtKwh=0;
+let parts=[];
+
+// ── STARS ──
+(function(){
+  const c=document.getElementById('stars');
+  const resize=()=>{c.width=c.parentElement.offsetWidth||window.innerWidth;c.height=c.parentElement.offsetHeight||window.innerHeight};
+  resize();window.addEventListener('resize',resize);
+  const ctx=c.getContext('2d');
+  const st=Array.from({length:70},()=>({x:Math.random(),y:Math.random()*.6,r:Math.random()*1.2+.3,o:Math.random()*.5+.2,d:(Math.random()-.5)*.03}));
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    st.forEach(s=>{s.o+=s.d;if(s.o>.8||s.o<.1)s.d*=-1;ctx.beginPath();ctx.arc(s.x*c.width,s.y*c.height,s.r,0,Math.PI*2);ctx.fillStyle=`rgba(190,210,255,${s.o})`;ctx.fill()});
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ── PARTICLES ──
+const pc=document.getElementById('pc');
+function resizePC(){pc.width=pc.parentElement.offsetWidth||window.innerWidth;pc.height=pc.parentElement.offsetHeight||window.innerHeight}
+resizePC();window.addEventListener('resize',resizePC);
+
+function spawnP(type,n){
+  const W=pc.width,H=pc.height;
+  for(let i=0;i<n;i++){
+    setTimeout(()=>{
+      let sx,sy,tx,ty,col;
+      if(type==='atg'){sx=W*.17;sy=H*.37;tx=W*.5;ty=H*.31;col='#f59e0b'}
+      else if(type==='mint'){sx=W*.5;sy=H*.31;tx=W*.5;ty=H*.6;col='#00d4aa'}
+      else if(type==='bta'){sx=W*.83;sy=H*.37;tx=W*.17;ty=H*.37;col='#3b82f6'}
+      else{sx=W*.5;sy=H*.31;tx=W*.83;ty=H*.37;col='#22c55e'}
+      sx+=(Math.random()-.5)*24;sy+=(Math.random()-.5)*16;
+      tx+=(Math.random()-.5)*24;ty+=(Math.random()-.5)*16;
+      parts.push({sx,sy,tx,ty,x:sx,y:sy,col,p:0,spd:.005+Math.random()*.01,sz:2.5+Math.random()*2.5,tail:[]});
+    },i*(70+Math.random()*60));
+  }
+}
+
+(function drawP(){
+  const ctx=pc.getContext('2d');
+  ctx.clearRect(0,0,pc.width,pc.height);
+  parts=parts.filter(p=>p.p<=1);
+  parts.forEach(p=>{
+    p.p=Math.min(1,p.p+p.spd);
+    const t=p.p,cx=(p.sx+p.tx)/2,cy=Math.min(p.sy,p.ty)-50;
+    p.x=(1-t)*(1-t)*p.sx+2*(1-t)*t*cx+t*t*p.tx;
+    p.y=(1-t)*(1-t)*p.sy+2*(1-t)*t*cy+t*t*p.ty;
+    p.tail.push({x:p.x,y:p.y});if(p.tail.length>10)p.tail.shift();
+    p.tail.forEach((tp,i)=>{
+      const a=(i/p.tail.length)*.45;
+      ctx.beginPath();ctx.arc(tp.x,tp.y,p.sz*(i/p.tail.length)*.7,0,Math.PI*2);
+      ctx.fillStyle=p.col+Math.floor(a*255).toString(16).padStart(2,'0');ctx.fill();
+    });
+    ctx.beginPath();ctx.arc(p.x,p.y,p.sz,0,Math.PI*2);
+    ctx.fillStyle=p.col;ctx.shadowBlur=10;ctx.shadowColor=p.col;ctx.fill();ctx.shadowBlur=0;
+  });
+  requestAnimationFrame(drawP);
+})();
+
+// ── STEPS ──
+const stepFns=[doIdle,doExport,doMint,doBuyStep,doSettle];
+
+function runStep(){
+  if(step>=stepFns.length)return;
+  stepFns[step]();step++;
+  document.querySelectorAll('.step').forEach((el,i)=>el.classList.toggle('active',i===step-1));
+  if(step>=stepFns.length){document.getElementById('run-btn').textContent='✓ Done';document.getElementById('run-btn').disabled=true;}
+}
+
+function doIdle(){
+  glow('ps1',.15,800);glow('ps2',.15,800);
+  toast('Simulation ready','House A solar panels are active. Sunny day!');
+}
+function doExport(){
+  exported=8;
+  set('bv-solar','14 kWh');set('bv-export','8 kWh');set('s-gen','14 kWh');
+  document.getElementById('tA').textContent='⚡ Exporting';
+  glow('ps1',.4,2000);glow('ps2',.4,2000);glow('wa1',.2,2000);glow('wa2',.2,2000);
+  spawnP('atg',14);
+  toast('Surplus exported to grid','8 kWh pushed into shared distribution lines.');
+  feat(1);
+}
+function doMint(){
+  credits=exported;
+  const h=randHash();
+  set('bv-tok',credits);set('s-cred',credits+' $GRID');
+  set('s-prem','+₱'+(credits*(CLEAR-NM)).toFixed(2));
+  set('s-hash','TX: 0x'+h+'\nBlock: #'+rnd(1000,9999)+'\nkWh: '+credits+' @ ₱'+CLEAR+'\nStatus: CONFIRMED ✓');
+  set('b-lamt',credits);
+  document.getElementById('b-empty').style.display='none';
+  document.getElementById('b-listing').style.display='block';
+  document.getElementById('b-statdot').className='status-dot live';
+  set('b-stat','Credits available — ready to buy!');
+  flash('bub-tok');
+  spawnP('mint',10);
+  toast('$GRID credits minted on-chain',''+credits+' tokens · 0x'+h.slice(0,8)+'…');
+  feat(2);feat(5);
+}
+function doBuyStep(){
+  boughtKwh=credits;boughtPaid=parseFloat((credits*CLEAR).toFixed(2));
+  const would=parseFloat((credits*RETAIL).toFixed(2));
+  const saved=parseFloat((would-boughtPaid).toFixed(2));
+  set('b-owned',boughtKwh+' $GRID');set('b-paid','₱'+boughtPaid.toFixed(2));
+  set('b-would','₱'+would.toFixed(2));set('b-saved','₱'+saved.toFixed(2));
+  set('bv-sav','₱'+saved.toFixed(2));
+  set('b-co2',(boughtKwh*CO2F).toFixed(1)+' kg');
+  document.getElementById('qrwrap').style.display='block';
+  document.getElementById('buy-btn').textContent='✓ Paid — Awaiting Confirm';
+  document.getElementById('buy-btn').disabled=true;
+  spawnP('bta',12);flash('bub-sav');
+  toast('GCash payment confirmed!','House B paid ₱'+boughtPaid+' directly to House A.');
+  feat(3);feat(4);
+}
+function doSettle(){
+  const gross=boughtPaid,ngf=parseFloat((gross*NGF).toFixed(2)),baf=parseFloat((gross*BAF).toFixed(2));
+  const net=parseFloat((gross-ngf-baf).toFixed(2)),nm=parseFloat((exported*NM).toFixed(2));
+  set('s-gross','₱'+gross.toFixed(2));set('s-ngf','-₱'+ngf.toFixed(2));
+  set('s-baf','-₱'+baf.toFixed(2));set('s-net','₱'+net.toFixed(2));
+  set('s-gain','+₱'+(net-nm).toFixed(2)+' more than NM');
+  const pct=(gross/5000)*100;
+  document.getElementById('b-prog').style.width=pct+'%';
+  set('b-plbl','₱'+gross.toFixed(2)+' of ₱5,000');
+  set('b-new','₱'+(5000-gross).toFixed(2));
+  document.getElementById('tB').textContent='✅ Bill Reduced';
+  glow('wb1',.25,2500);glow('wb2',.25,2500);glow('wa1',.2,2500);glow('wa2',.2,2500);
+  spawnP('settle',18);
+  toast('Monthly settlement complete!','Bill down ₱'+gross.toFixed(2)+' · House A earned ₱'+net.toFixed(2)+' GCash');
+  feat(4);feat(6);
+}
+
+function doBuy(){if(step===3)runStep();}
+
+function gotoStep(i){if(i<step)toast('Use Reset to go back','');}
+
+function resetAll(){
+  step=0;exported=0;credits=0;boughtPaid=0;boughtKwh=0;parts=[];
+  ['bv-solar','bv-export','s-gen'].forEach(id=>set(id,'0 kWh'));
+  ['bv-tok','s-cred'].forEach(id=>set(id,'0'));
+  set('s-prem','+₱0.00');set('s-gross','₱0.00');set('s-ngf','-₱0.00');
+  set('s-baf','-₱0.00');set('s-net','₱0.00');set('s-gain','+₱0.00 more than NM');
+  set('s-hash','Awaiting export event to mint $GRID credits on-chain...');
+  set('b-owned','0 $GRID');set('b-paid','₱0.00');set('b-would','₱0.00');set('b-saved','₱0.00');
+  set('bv-sav','₱0');set('b-co2','0 kg');set('b-new','₱5,000.00');set('b-bill','₱5,000.00');
+  set('b-plbl','₱0 of ₱5,000');set('b-stat','Waiting for credits to be listed');
+  set('b-lamt','0');
+  document.getElementById('b-prog').style.width='0%';
+  document.getElementById('b-empty').style.display='block';
+  document.getElementById('b-listing').style.display='none';
+  document.getElementById('qrwrap').style.display='none';
+  document.getElementById('buy-btn').disabled=false;
+  document.getElementById('buy-btn').textContent='💳 Pay via GCash to Seller';
+  document.getElementById('b-statdot').className='status-dot pending';
+  document.getElementById('tA').textContent='☀️ Generating';
+  document.getElementById('tB').textContent='🏠 On Grid';
+  document.getElementById('run-btn').textContent='▶ Run Next Step';
+  document.getElementById('run-btn').disabled=false;
+  document.querySelectorAll('.feat-chip').forEach((el,i)=>{el.classList.toggle('on',i===0)});
+  document.querySelectorAll('.step').forEach((el,i)=>el.classList.toggle('active',i===0));
+}
+
+function switchAcc(a){
+  document.getElementById('scr-seller').classList.toggle('active',a==='seller');
+  document.getElementById('scr-buyer').classList.toggle('active',a==='buyer');
+  ['seller','buyer'].forEach(x=>{
+    const b=document.getElementById('btn-'+x[0]);
+    b.classList.toggle('active',a===x);
+    b.classList.toggle(x,a===x);
+  });
+}
+
+// ── UTILS ──
+function set(id,v){const el=document.getElementById(id);if(el)el.textContent=v;}
+function toast(msg,sub){
+  const t=document.getElementById('toast');
+  document.getElementById('toast-msg').textContent=msg;
+  document.getElementById('toast-sub').textContent=sub;
+  t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),3200);
+}
+function flash(id){
+  const el=document.getElementById(id);if(!el)return;
+  el.style.borderColor='var(--teal)';el.style.boxShadow='0 0 16px rgba(0,212,170,.3)';
+  setTimeout(()=>{el.style.borderColor='';el.style.boxShadow=''},1400);
+}
+function glow(id,op,dur){
+  const el=document.getElementById(id);if(!el)return;
+  el.style.transition='opacity .3s';el.style.opacity=op;
+  setTimeout(()=>{el.style.opacity=0},dur);
+}
+function feat(i){document.getElementById('fc'+i)?.classList.add('on');}
+function randHash(){return[...Array(40)].map(()=>'0123456789abcdef'[Math.floor(Math.random()*16)]).join('');}
+function rnd(a,b){return Math.floor(Math.random()*(b-a)+a);}
+</script>
+</body>
+</html>
